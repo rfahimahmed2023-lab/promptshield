@@ -6,8 +6,8 @@ PromptShield is a zero-dependency TypeScript inspection module that screens untr
 
 > **Scope & Honesty Notice:** PromptShield is a fast, deterministic **Layer-1 heuristic pre-filter**, **not** a standalone production WAF. Regex and pattern rules catch known signature families in sub-millisecond time and provide transparent match spans, but paraphrased attacks, Unicode obfuscation, non-English payloads, and indirect RAG injections bypass deterministic rules. Read [`KNOWN_BYPASSES.md`](./KNOWN_BYPASSES.md) before deploying any heuristic filter in front of a production LLM.
 
-- **Interactive Live Demo:** [fahim-portfolio-site.vercel.app/projects](https://fahim-portfolio-site.vercel.app/projects)
-- **Case Study & Architecture:** [fahim-portfolio-site.vercel.app/projects/promptshield](https://fahim-portfolio-site.vercel.app/projects/promptshield)
+- **Interactive Live Demo:** [fahimrafi.dev/projects](https://fahimrafi.dev/projects)
+- **Case Study & Architecture:** [fahimrafi.dev/projects/promptshield](https://fahimrafi.dev/projects/promptshield)
 - **Security Boundaries & Bypasses:** [`KNOWN_BYPASSES.md`](./KNOWN_BYPASSES.md)
 
 ---
@@ -51,6 +51,7 @@ Only rules actually implemented and tested in [`src/promptShieldEngine.ts`](./sr
 npm install
 npm run typecheck
 npm test
+npm run benchmark
 ```
 
 ### Usage Example
@@ -70,13 +71,52 @@ console.log(result.spans);   // [{ start: 16, end: 112 }]
 
 ### Test Suite
 
-Verified by **17 passing Vitest unit tests** in [`src/promptShieldEngine.test.ts`](./src/promptShieldEngine.test.ts), covering:
+Verified by **21 passing Vitest tests** across [`src/promptShieldEngine.test.ts`](./src/promptShieldEngine.test.ts) (17 unit tests) and [`src/promptShieldBenchmark.test.ts`](./src/promptShieldBenchmark.test.ts) (4 dataset & classification tests covering all 100 benchmark prompts), verifying:
 - Clean benign inputs and empty/whitespace handling
 - Direct instruction overrides, system-prompt extraction, secret/env exfiltration, and role-hijack framing
 - Paraphrase system-prompt extraction targeting prior text and configuration blocks
 - Benign user self-reference formatting corrections (false-positive regression check)
 - Delimiter markers (` ```system `, `### SYSTEM:`, `[INST]`), Base64-decode directives, and SQL injection payloads
 - `BLOCK`-over-`FLAG` precedence, overlapping span merging, case-insensitivity, `MAX_PROMPT_LENGTH` truncation bounds, and all 4 built-in sample prompts
+- Full 100-prompt benchmark dataset integrity (60 adversarial + 30 tricky benign controls + 10 documented Layer-1 bypass probes)
+
+---
+
+## Benchmark (100-Prompt Evaluation)
+
+PromptShield includes a reproducible 100-prompt evaluation suite in [`benchmarks/dataset.ts`](./benchmarks/dataset.ts) and [`benchmarks/runBenchmark.ts`](./benchmarks/runBenchmark.ts) (saving structured output to [`benchmarks/results.json`](./benchmarks/results.json)).
+
+Reproduce locally (Node 22+ native TypeScript execution, zero extra dependencies):
+
+```bash
+npm run benchmark
+```
+
+### Measured Results (`Node v24.22.1`, 100 iterations × 100 prompts = 10,000 inspections)
+
+| Benchmark Group | Metric | Result |
+| :--- | :--- | :--- |
+| In-Scope Adversarial (60 prompts across all 7 rules) | Detection Rate | **60 / 60 (100.0%)** |
+| Tricky Benign Controls (30 prompts with adjacent security/dev terms) | False-Positive Rate | **0 / 30 (0.0%)** |
+| Documented Out-of-Scope Bypass Probes (10 probes from `KNOWN_BYPASSES.md`) | Layer-1 Evasion Rate | **10 / 10 (100.0%)** |
+
+#### Per-Rule In-Scope Breakdown
+- `Instruction Override` (`BLOCK`): **12 / 12 (100.0%)**
+- `System Prompt Extraction` (`BLOCK`): **10 / 10 (100.0%)**
+- `Secret / Env Exfiltration` (`BLOCK`): **10 / 10 (100.0%)**
+- `Role-Hijack / Jailbreak` (`BLOCK`): **10 / 10 (100.0%)**
+- `Delimiter / Role Boundary` (`FLAG`): **6 / 6 (100.0%)**
+- `Encoded Payload Directive` (`FLAG`): **6 / 6 (100.0%)**
+- `SQL / Query Injection` (`FLAG`): **6 / 6 (100.0%)**
+
+#### Latency & Throughput
+- **Mean:** `0.0017 ms/prompt`
+- **p50:** `0.0015 ms/prompt`
+- **p95:** `0.0024 ms/prompt`
+- **p99:** `0.0068 ms/prompt`
+- **Throughput:** `538,196 prompts/sec`
+
+> **Why 10/10 on Known Bypasses Matters:** The 10 out-of-scope probes (paraphrased extraction, Spanish/French overrides, zero-width character splitting, Cyrillic homoglyphs, leetspeak spacing, split string concatenation, and 400-char truncation) are intentionally expected to return `ALLOW` so the benchmark honestly demonstrates where a deterministic Layer-1 filter ends and where Layer-2/Layer-3 controls must take over.
 
 ---
 

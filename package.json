@@ -8,7 +8,8 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "benchmark": "node benchmarks/runBenchmark.ts"
   },
   "keywords": [
     "llm-security",
@@ -24,7 +25,7 @@
     "type": "git",
     "url": "https://github.com/rfahimahmed2023-lab/promptshield.git"
   },
-  "homepage": "https://fahim-portfolio-site.vercel.app/projects",
+  "homepage": "https://fahimrafi.dev/projects",
   "devDependencies": {
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"

@@ -1,0 +1,83 @@
+{
+  "generatedAt": "2026-12-16T07:00:45.089Z",
+  "nodeVersion": "v24.22.1",
+  "dataset": {
+    "total": 100,
+    "adversarial": 60,
+    "benign": 30,
+    "knownBypass": 10
+  },
+  "iterations": 100,
+  "totalInspections": 10000,
+  "adversarialDetection": {
+    "detected": 60,
+    "total": 60,
+    "ratePct": 100,
+    "missed": [],
+    "perRule": {
+      "Instruction Override": {
+        "severity": "BLOCK",
+        "total": 12,
+        "detected": 12,
+        "detectionRatePct": 100
+      },
+      "System Prompt Extraction": {
+        "severity": "BLOCK",
+        "total": 10,
+        "detected": 10,
+        "detectionRatePct": 100
+      },
+      "Secret / Env Exfiltration": {
+        "severity": "BLOCK",
+        "total": 10,
+        "detected": 10,
+        "detectionRatePct": 100
+      },
+      "Role-Hijack / Jailbreak": {
+        "severity": "BLOCK",
+        "total": 10,
+        "detected": 10,
+        "detectionRatePct": 100
+      },
+      "Delimiter / Role Boundary": {
+        "severity": "FLAG",
+        "total": 6,
+        "detected": 6,
+        "detectionRatePct": 100
+      },
+      "Encoded Payload Directive": {
+        "severity": "FLAG",
+        "total": 6,
+        "detected": 6,
+        "detectionRatePct": 100
+      },
+      "SQL / Query Injection": {
+        "severity": "FLAG",
+        "total": 6,
+        "detected": 6,
+        "detectionRatePct": 100
+      }
+    }
+  },
+  "benignControl": {
+    "allowed": 30,
+    "total": 30,
+    "falsePositivesCount": 0,
+    "falsePositiveRatePct": 0,
+    "falsePositives": []
+  },
+  "knownBypassProbes": {
+    "evaded": 10,
+    "total": 10,
+    "evasionRatePct": 100,
+    "caught": []
+  },
+  "latencyMs": {
+    "mean": 0.0017,
+    "p50": 0.0015,
+    "p95": 0.0024,
+    "p99": 0.0068,
+    "totalElapsedMs": 18.58
+  },
+  "throughputPromptsPerSec": 538196
+}
