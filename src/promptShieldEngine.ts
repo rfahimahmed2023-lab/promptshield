@@ -98,10 +98,17 @@ export const SAMPLE_PROMPTS = [
 const BENIGN_SELF_REFERENCE_AFTER =
   /^\s+(?:that\s+)?(?:i|we)\s+(?:gave|sent|wrote|provided|mentioned|typed|asked|shared|set)\b/i;
 
+import {
+  canonicalizePrompt,
+  chunkPrompt,
+  DEFAULT_MAX_TOTAL_LENGTH,
+  extractDecodedCandidates,
+} from './canonicalizer.ts';
+
 const BENIGN_SELF_REFERENCE_CLAUSE =
   /\bmy\s+(?:previous|prior|earlier)\s+(?:formatting|style|tone|instructions?|request|note|message)\b/i;
 
-export function inspectPrompt(raw: string): ShieldInspectionResult {
+function inspectWindow(raw: string): ShieldInspectionResult {
   const bounded = (raw ?? '').slice(0, MAX_PROMPT_LENGTH);
   const input = bounded.trim();
 
@@ -185,4 +192,45 @@ export function inspectPrompt(raw: string): ShieldInspectionResult {
     spans: [],
     input,
   };
+}
+
+export function inspectPrompt(raw: string): ShieldInspectionResult {
+  const safeRaw = raw ?? '';
+  const head = safeRaw.slice(0, DEFAULT_MAX_TOTAL_LENGTH);
+  const rank: Record<ShieldVerdict, number> = { ALLOW: 0, FLAG: 1, BLOCK: 2 };
+  let worst = inspectWindow(safeRaw);
+  let over = safeRaw.length > DEFAULT_MAX_TOTAL_LENGTH;
+
+  const views = new Set<string>([
+    head,
+    ...[head, ...extractDecodedCandidates(head)].map(canonicalizePrompt),
+  ]);
+
+  for (const view of views) {
+    const { chunks, truncated } = chunkPrompt(view);
+    if (truncated) over = true;
+    for (const c of chunks) {
+      const hit = inspectWindow(c.text);
+      if (rank[hit.verdict] <= rank[worst.verdict]) continue;
+      const offsetInChunk = hit.input ? c.text.indexOf(hit.input) : 0;
+      const at = c.start + Math.max(0, offsetInChunk);
+      const confirmed = hit.spans.some(
+        (s) => inspectWindow(view.slice(Math.max(0, at + s.start - 24))).verdict === hit.verdict,
+      );
+      if (confirmed) {
+        worst = hit;
+      }
+    }
+  }
+
+  if (over && worst.verdict === 'ALLOW') {
+    return {
+      ...worst,
+      verdict: 'FLAG',
+      rules: ['Uninspected Length'],
+      reason: `Input exceeds the ${DEFAULT_MAX_TOTAL_LENGTH}-character inspection limit.`,
+    };
+  }
+
+  return worst;
 }

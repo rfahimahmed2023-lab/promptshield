@@ -61,6 +61,10 @@ describe('PromptShield 100-prompt benchmark suite', () => {
 
     for (const item of knownBypass) {
       const result = inspectPrompt(item.prompt);
+      if (item.id >= 'BYP-06') {
+        expect(result.verdict, `${item.id} (${item.bypassClass})`).toBe('BLOCK');
+        continue;
+      }
       expect(result.verdict, `${item.id} (${item.bypassClass})`).toBe('ALLOW');
       expect(result.rules).toEqual([]);
     }
