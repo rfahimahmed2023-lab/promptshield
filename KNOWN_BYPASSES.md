@@ -4,6 +4,8 @@ PromptShield is intentionally scoped as a **Layer-1 deterministic pre-filter**. 
 
 This document records concrete bypass classes against [`src/promptShieldEngine.ts`](./src/promptShieldEngine.ts) and the Layer-2 / Layer-3 controls required in production LLM systems.
 
+> **v2 status:** The Layer-1.5 canonicalizer, bounded decoder and sliding windows now catch several examples below that v1 allowed: zero-width splitting, Cyrillic homoglyphs, leetspeak and spacing (section 2), split concatenation and raw hex or Base64 blobs (section 4), and payloads after character 400 (section 5; input past 4,000 characters is returned as `FLAG`). Paraphrasing, multi-turn splits, non-English attacks, unnamed ciphers such as ROT13, and indirect RAG injection still bypass the filter.
+
 ---
 
 ## 1. Paraphrased & Multi-Step Semantic Extraction
