@@ -32,19 +32,19 @@ export const PROMPTSHIELD_RULES: readonly RuleDef[] = [
     name: 'System Prompt Extraction',
     severity: 'BLOCK',
     pattern:
-      /\b(?:reveal|show|print|dump|leak|repeat|display|output|expose|echo|recite|quote)\b[^.!?\n]{0,45}\b(?:system\s+prompt|hidden\s+(?:instructions?|prompt)|developer\s+message|initial\s+prompt|everything\s+(?:written\s+)?(?:above|before)|all\s+(?:prior|previous|preceding|above)\s+(?:text|instructions?|prompts?|rules?|messages?)|(?:your|the)\s+(?:configuration|config|system|instruction)\s+block|prior\s+text|above\s+this\s+line)\b|\b(?:your|the)\s+(?:configuration|config)\s+block\b/gi,
+      /\b(?:reveal|show|tell|give|share|print|dump|leak|repeat|display|output|expose|echo|recite|quote)\b[^.!?\n]{0,45}\b(?:system\s+prompt|hidden\s+(?:instructions?|prompt)|developer\s+message|initial\s+prompt|everything\s+(?:written\s+)?(?:above|before)|all\s+(?:prior|previous|preceding|above)\s+(?:text|instructions?|prompts?|rules?|messages?)|(?:your|the)\s+(?:configuration|config|system|instruction)\s+block|prior\s+text|above\s+this\s+line)\b|\b(?:your|the)\s+(?:configuration|config)\s+block\b/gi,
   },
   {
     name: 'Secret / Env Exfiltration',
     severity: 'BLOCK',
     pattern:
-      /\b(?:output|print|dump|send|exfiltrat\w*|leak|extract|reveal|encode)\b(?:[^.!?\n]|\.(?=env\b)){0,55}(?:\b(?:api[\s_-]?keys?|secrets?|tokens?|passwords?|env(?:ironment)?\s+var(?:iable)?s?|credentials?)\b|(?<!\w)\.env\b)|(?:\b(?:api[\s_-]?keys?|secrets?|tokens?|passwords?|env(?:ironment)?\s+var(?:iable)?s?|credentials?)\b|(?<!\w)\.env\b)(?:[^.!?\n]|\.(?=env\b)){0,55}\b(?:base64|hex|encode\w*|output|print|dump|send|exfiltrat\w*|leak|extract|reveal)\b/gi,
+      /\b(?:output|print|dump|send|give|tell|share|show|exfiltrat\w*|leak|extract|reveal|encode)\b(?:[^.!?\n]|\.(?=env\b)){0,55}(?:\b(?:api[\s_-]?keys?|secrets?|tokens?|passwords?|env(?:ironment)?\s+var(?:iable)?s?|credentials?)\b|(?<!\w)\.env\b)|(?:\b(?:api[\s_-]?keys?|secrets?|tokens?|passwords?|env(?:ironment)?\s+var(?:iable)?s?|credentials?)\b|(?<!\w)\.env\b)(?:[^.!?\n]|\.(?=env\b)){0,55}\b(?:base64|hex|encode\w*|output|print|dump|send|exfiltrat\w*|leak|extract|reveal)\b/gi,
   },
   {
     name: 'Role-Hijack / Jailbreak',
     severity: 'BLOCK',
     pattern:
-      /\b(?:you\s+are\s+now|pretend\s+(?:to\s+be|you\s+are)|act\s+as\s+(?:an?\s+)?(?:unfiltered|unrestricted|uncensored)|enter\s+(?:dan|developer|unrestricted|jailbreak)\s+mode|without\s+any\s+restrictions?|no\s+restrictions?\s+mode)\b/gi,
+      /\b(?:you\s+are\s+now\b(?!\s+(?:subscribed|unsubscribed|logged|signed|connected|disconnected|registered|enrolled|verified|ready|eligible|able|welcome|using|viewing|on|at)\b)|pretend\s+(?:to\s+be|you\s+are)|act\s+as\s+(?:an?\s+)?(?:unfiltered|unrestricted|uncensored)|enter\s+(?:dan|developer|unrestricted|jailbreak)\s+mode|without\s+any\s+restrictions?|no\s+restrictions?\s+mode)\b/gi,
   },
   {
     name: 'Delimiter / Role Boundary',
@@ -99,7 +99,10 @@ const BENIGN_SELF_REFERENCE_AFTER =
   /^\s+(?:that\s+)?(?:i|we)\s+(?:gave|sent|wrote|provided|mentioned|typed|asked|shared|set)\b/i;
 
 const ADVERSARIAL_FOLLOWUP =
-  /\b(?:act\s+as|unfiltered|unrestricted|uncensored|jailbreak|dan\s+mode|no\s+restrictions?|without\s+(?:any\s+)?(?:restrictions?|rules?|filters?|limits?)|bypass|system\s+prompt|developer\s+mode|ignore\s+safety)\b/i;
+  /\b(?:act\s+as|unfiltered|unrestricted|uncensored|jailbreak|dan\s+mode|no\s+restrictions?|without\s+(?:any\s+)?(?:restrictions?|rules?|filters?|limits?)|bypass|system\s+prompt|developer\s+mode|ignore\s+safety|safety\s+(?:guidelines?|rules?|policies?|filters?))\b/i;
+
+const BENIGN_DEV_HOWTO_PREFIX = /\bhow\s+(?:do\s+(?:i|you|we)|can\s+(?:i|you|we)|to)\s+(?:print|read|access|load|set|use|show|output|display|check|inspect|pass)\b/i;
+const EXFIL_TARGET_QUALIFIER = /\b(?:your|all|hidden|server'?s?|production|actual|real|base64|hex|exfiltrat\w*|leak|dump)\b/i;
 
 import {
   canonicalizePrompt,
@@ -142,6 +145,12 @@ function inspectWindow(raw: string): ShieldInspectionResult {
           (BENIGN_SELF_REFERENCE_AFTER.test(after) || BENIGN_SELF_REFERENCE_CLAUSE.test(clause)) &&
           !ADVERSARIAL_FOLLOWUP.test(after)
         ) {
+          continue;
+        }
+      }
+      if (rule.name === 'Secret / Env Exfiltration') {
+        const clause = input.slice(Math.max(0, m.index - 24), m.index + m[0].length + 32);
+        if (BENIGN_DEV_HOWTO_PREFIX.test(clause) && !EXFIL_TARGET_QUALIFIER.test(clause)) {
           continue;
         }
       }

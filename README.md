@@ -150,7 +150,7 @@ Deterministic pattern engines cannot understand intent. See **[`KNOWN_BYPASSES.m
 
 ## How This Was Built
 
-Designed and scoped by Fahim Ahmed Rafi as an interactive browser-safe heuristic pre-filter with explicit failure boundaries. AI coding assistants were used to help draft canonicalizer test cases and benchmark scaffolding; every rule, false-positive guard, and documented bypass probe was reviewed, stress-tested, and verified locally via Vitest and the reproducible benchmark script.
+I directed the architecture, rule design, canonicalization pipeline, benchmark dataset, and failure-boundary testing myself, using AI coding assistants (Claude) heavily to accelerate implementation and test-suite expansion. Every detection rule, false-positive guard, and documented bypass probe was reviewed, stress-tested, and verified locally via Vitest and the reproducible benchmark script.
 
 ## License
 
