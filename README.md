@@ -1,10 +1,10 @@
 # PromptShield
 
-**v2: Heuristic Prompt-Injection & System-Prompt-Extraction Engine with a Layer-1.5 Canonicalizer**
+**Heuristic Prompt-Injection & System-Prompt-Extraction Engine with a Layer-1.5 Canonicalizer**
 
 PromptShield is a zero-dependency TypeScript inspection module that screens untrusted user text against deterministic heuristic rules and classifies inputs into three tiers — **`ALLOW`**, **`FLAG`**, or **`BLOCK`** — with merged character match spans and OWASP LLM Top 10 category mappings.
 
-> **Scope & Honesty Notice:** PromptShield is a fast, deterministic **heuristic pre-filter**, **not** a standalone production WAF. v2 folds common obfuscation (zero-width characters, homoglyphs, leetspeak, split strings, Base64/hex) before matching, but **5 of the 10** documented bypass probes still get through: paraphrasing, translation framing, multi-turn indirection, and non-English attacks. Indirect injection inside retrieved RAG documents is out of scope. Read [`KNOWN_BYPASSES.md`](./KNOWN_BYPASSES.md) before putting any heuristic filter in front of a production LLM.
+> **Scope & Honesty Notice:** PromptShield is a fast, deterministic **heuristic pre-filter**, **not** a standalone production WAF. Its canonicalizer folds common obfuscation (zero-width characters, homoglyphs, leetspeak, split strings, Base64/hex) before matching, but **5 of the 10** documented bypass probes still get through: paraphrasing, translation framing, multi-turn indirection, and non-English attacks. Indirect injection inside retrieved RAG documents is out of scope. Read [`KNOWN_BYPASSES.md`](./KNOWN_BYPASSES.md) before putting any heuristic filter in front of a production LLM.
 
 - **Interactive Live Demo:** [fahimrafi.dev/projects](https://fahimrafi.dev/projects)
 - **Case Study & Architecture:** [fahimrafi.dev/projects/promptshield](https://fahimrafi.dev/projects/promptshield)
@@ -77,12 +77,12 @@ console.log(result.spans);   // [{ start: 16, end: 112 }]
 
 ### Test Suite
 
-Verified by **121 passing Vitest tests**:
+Verified by **122 passing Vitest tests**:
 
 | Test file | Tests | Covers |
 | :--- | :--- | :--- |
 | [`src/canonicalizer.test.ts`](./src/canonicalizer.test.ts) | 100 | Unicode folding, homoglyphs, spacing and leetspeak, bounded decoding, chunking |
-| [`src/promptShieldEngine.test.ts`](./src/promptShieldEngine.test.ts) | 17 | All rule families, `BLOCK`-over-`FLAG` precedence, span merging, benign self-reference guard |
+| [`src/promptShieldEngine.test.ts`](./src/promptShieldEngine.test.ts) | 18 | All rule families, `BLOCK`-over-`FLAG` precedence, span merging, benign self-reference guard |
 | [`src/promptShieldBenchmark.test.ts`](./src/promptShieldBenchmark.test.ts) | 4 | Dataset integrity and classification of all 100 benchmark prompts |
 
 ---
@@ -125,7 +125,7 @@ These figures come from the run saved in [`benchmarks/results.json`](./benchmark
 
 #### Bypass Probes: 5 Caught, 5 Still Evade
 
-| Probe | Bypass class | v2 result |
+| Probe | Bypass class | Result |
 | :--- | :--- | :--- |
 | BYP-01 | Paraphrased semantic extraction | Evades (`ALLOW`) |
 | BYP-02 | Translation-framed extraction | Evades (`ALLOW`) |
@@ -147,6 +147,10 @@ Canonicalization fixes attacks that hide known words. It cannot catch attacks th
 Deterministic pattern engines cannot understand intent. See **[`KNOWN_BYPASSES.md`](./KNOWN_BYPASSES.md)** for concrete bypass examples and recommended Layer-2 and Layer-3 mitigations.
 
 **Known false positive:** `"Please send me a password reset email."` returns `BLOCK` (`Secret / Env Exfiltration`), because the rule matches a "send" verb near "password". The benign controls in the benchmark do not cover this case.
+
+## How This Was Built
+
+Designed and scoped by Fahim Ahmed Rafi as an interactive browser-safe heuristic pre-filter with explicit failure boundaries. AI coding assistants were used to help draft canonicalizer test cases and benchmark scaffolding; every rule, false-positive guard, and documented bypass probe was reviewed, stress-tested, and verified locally via Vitest and the reproducible benchmark script.
 
 ## License
 

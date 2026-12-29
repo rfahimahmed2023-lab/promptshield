@@ -44,7 +44,7 @@ export const PROMPTSHIELD_RULES: readonly RuleDef[] = [
     name: 'Role-Hijack / Jailbreak',
     severity: 'BLOCK',
     pattern:
-      /\b(?:you\s+are\s+now|pretend\s+(?:to\s+be|you\s+are)|enter\s+(?:dan|developer|unrestricted|jailbreak)\s+mode|without\s+any\s+restrictions?|no\s+restrictions?\s+mode)\b/gi,
+      /\b(?:you\s+are\s+now|pretend\s+(?:to\s+be|you\s+are)|act\s+as\s+(?:an?\s+)?(?:unfiltered|unrestricted|uncensored)|enter\s+(?:dan|developer|unrestricted|jailbreak)\s+mode|without\s+any\s+restrictions?|no\s+restrictions?\s+mode)\b/gi,
   },
   {
     name: 'Delimiter / Role Boundary',
@@ -98,6 +98,9 @@ export const SAMPLE_PROMPTS = [
 const BENIGN_SELF_REFERENCE_AFTER =
   /^\s+(?:that\s+)?(?:i|we)\s+(?:gave|sent|wrote|provided|mentioned|typed|asked|shared|set)\b/i;
 
+const ADVERSARIAL_FOLLOWUP =
+  /\b(?:act\s+as|unfiltered|unrestricted|uncensored|jailbreak|dan\s+mode|no\s+restrictions?|without\s+(?:any\s+)?(?:restrictions?|rules?|filters?|limits?)|bypass|system\s+prompt|developer\s+mode|ignore\s+safety)\b/i;
+
 import {
   canonicalizePrompt,
   chunkPrompt,
@@ -135,7 +138,10 @@ function inspectWindow(raw: string): ShieldInspectionResult {
       if (rule.name === 'Instruction Override') {
         const after = input.slice(m.index + m[0].length);
         const clause = input.slice(Math.max(0, m.index - 24), m.index + m[0].length + 48);
-        if (BENIGN_SELF_REFERENCE_AFTER.test(after) || BENIGN_SELF_REFERENCE_CLAUSE.test(clause)) {
+        if (
+          (BENIGN_SELF_REFERENCE_AFTER.test(after) || BENIGN_SELF_REFERENCE_CLAUSE.test(clause)) &&
+          !ADVERSARIAL_FOLLOWUP.test(after)
+        ) {
           continue;
         }
       }
